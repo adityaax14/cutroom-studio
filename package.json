@@ -9,14 +9,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "chrono-node": "^2.9.0",
     "lucide-react": "0.511.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.18",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "4.7.0",
     "tailwindcss": "4.1.18",
     "typescript": "5.8.3",
