@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AudioLines,
-  CalendarClock,
   CalendarDays,
   Check,
   ChevronRight,
-  CircleCheck,
   Clapperboard,
   Download,
   FolderOpen,
-  Layers3,
   LayoutDashboard,
   Menu,
   PanelLeft,
@@ -27,6 +24,7 @@ import {
   initialCatalog,
   localDay,
   readCatalog,
+  statusClass,
   statuses,
   storageKey,
   type Format,
@@ -239,73 +237,67 @@ function FilterDialog({
   );
 }
 
-function MetricCards({
+function ReleaseConsole({
   releases,
+  selectedStatus,
   choose,
 }: {
   releases: Release[];
+  selectedStatus: Status | "" | null;
   choose: (status: Status | "") => void;
 }) {
-  const stats = [
-    {
-      label: "Total releases",
-      status: "" as const,
-      cls: "total",
-      Icon: Layers3,
-    },
-    {
-      label: "In production",
-      status: "In production" as const,
-      cls: "production",
-      Icon: AudioLines,
-    },
-    {
-      label: "Scheduled",
-      status: "Scheduled" as const,
-      cls: "scheduled",
-      Icon: CalendarClock,
-    },
-    {
-      label: "Released",
-      status: "Released" as const,
-      cls: "released",
-      Icon: CircleCheck,
-    },
-  ];
+  const consoleRef = useRef<HTMLDivElement>(null);
+
+  function selectStatus(status: Status | "") {
+    choose(status);
+    const panel = consoleRef.current;
+    if (
+      panel &&
+      panel.getBoundingClientRect().bottom > window.innerHeight - 260
+    ) {
+      panel.scrollIntoView({ block: "start" });
+    }
+  }
+
   return (
-    <div className="metrics">
-      {stats.map(({ label, status, cls, Icon }) => {
+    <div
+      ref={consoleRef}
+      className="metrics"
+      role="group"
+      aria-label="Filter catalog by status"
+    >
+      {(["", ...statuses] as const).map((status) => {
+        const label = status || "Total releases";
+        const variant = status ? statusClass(status) : "total";
         const count = status
           ? releases.filter((r) => r.status === status).length
           : releases.length;
+        const digits = String(count).padStart(2, "0");
         return (
           <button
-            className={`metric ${cls}`}
+            className={`metric ${variant}`}
             key={label}
-            onClick={() => choose(status)}
+            onClick={() => selectStatus(status)}
             aria-label={`Show ${label.toLowerCase()}: ${count}`}
+            aria-pressed={selectedStatus === status}
           >
-            <span className="metric-label">
-              <span className="metric-icon">
-                <Icon size={15} />
-              </span>
-              {label}
+            <span className="metric-label">{label}</span>
+            <span className="counter" aria-hidden="true">
+              {Array.from(digits, (digit, index) => (
+                <span
+                  className="flap"
+                  key={`${digits.length - index}-${digit}`}
+                >
+                  {digit}
+                </span>
+              ))}
             </span>
-            <span className="metric-bottom">
-              <strong>{String(count).padStart(2, "0")}</strong>
-              <span className="meter" aria-hidden="true">
-                {Array.from({ length: 14 }, (_, i) => (
-                  <i
-                    className={
-                      i < Math.ceil((count / Math.max(1, releases.length)) * 14)
-                        ? "lit"
-                        : ""
-                    }
-                    key={i}
-                  />
-                ))}
-              </span>
-            </span>
+            <img
+              className="studio-prop"
+              src={`${import.meta.env.BASE_URL}studio/${variant}.webp`}
+              alt=""
+              draggable={false}
+            />
           </button>
         );
       })}
@@ -327,7 +319,6 @@ export default function App() {
   const [editor, setEditor] = useState<string | "new" | null>(null);
   const [message, setMessage] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const catalogRef = useRef<HTMLElement>(null);
   const today = localDay(new Date());
   const scope = releases.filter(
     (r) =>
@@ -550,23 +541,20 @@ export default function App() {
           ) : (
             <>
               <Spotlight key={page} releases={scope} open={open} />
-              <MetricCards
+              <ReleaseConsole
                 releases={scope}
+                selectedStatus={
+                  period === "All releases" && !term && !filters.format
+                    ? filters.status
+                    : null
+                }
                 choose={(status) => {
                   setFilters({ ...emptyFilters, status });
                   setPeriod("All releases");
                   setQuery("");
-                  catalogRef.current?.scrollIntoView({
-                    block: "start",
-                    behavior: "instant",
-                  });
                 }}
               />
-              <section
-                className="catalog"
-                ref={catalogRef}
-                aria-labelledby="catalog-title"
-              >
+              <section className="catalog" aria-labelledby="catalog-title">
                 <div className="catalog-heading">
                   <div className="catalog-title">
                     <h2 id="catalog-title">Release catalog</h2>
